@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MiM — Full Prototype</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-tap-highlight-color:transparent}
+body{background:#0a0a0a;display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif;padding:20px;gap:24px;flex-wrap:wrap}
+
+/* NAV PANEL */
+.nav{width:160px;flex-shrink:0;display:flex;flex-direction:column;gap:2px}
+.ns{font-size:10px;color:#555;text-transform:uppercase;letter-spacing:.07em;padding:10px 8px 4px}
+.ni{padding:7px 10px;border-radius:8px;cursor:pointer;font-size:12px;color:#888;border:.5px solid transparent;transition:all .15s}
+.ni:hover{background:#141414}
+.ni.on{background:#141414;color:#fff;border-color:#2a2a2a}
+.ni.badge::after{content:'NEW';font-size:8px;background:#7c3aed;color:#fff;border-radius:4px;padding:1px 4px;margin-left:5px;vertical-align:middle}
+
+/* PHONE */
+.phone{width:390px;height:844px;background:#050505;border-radius:52px;border:2px solid #1a1a1a;overflow:hidden;position:relative;box-shadow:0 40px 100px rgba(0,0,0,.9)}
+.sc{position:absolute;inset:0;display:none;flex-direction:column}
+.sc.on{display:flex}
+
+/* ANIMATIONS */
+@keyframes swipeUp{from{transform:translateY(0);opacity:1}to{transform:translateY(-100%);opacity:0}}
+@keyframes swipeIn{from{transform:translateY(110%);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes slideInR{from{transform:translateX(100%)}to{transform:translateX(0)}}
+@keyframes slideInUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pp{0%{transform:scale(1)}40%{transform:scale(1.7)}100%{transform:scale(1)}}
+@keyframes fatigue{0%{opacity:0;transform:translateY(0) scale(.7)}15%{opacity:1;transform:translateY(-8px) scale(1.15)}75%{opacity:1}100%{opacity:0;transform:translateY(-56px) scale(.85)}}
+@keyframes ripple{0%{transform:scale(0);opacity:.5}100%{transform:scale(5);opacity:0}}
+@keyframes pls{0%,100%{opacity:.25;transform:scale(1)}50%{opacity:.75;transform:scale(1.12)}}
+@keyframes mapDot{0%{opacity:0;transform:scale(0)}70%{transform:scale(1.4)}100%{opacity:1;transform:scale(1)}}
+@keyframes itemIn{0%{opacity:0;transform:translateY(16px) scale(.7)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes msgIn{0%{opacity:0;transform:translateX(20px)}100%{opacity:1;transform:translateX(0)}}
+@keyframes notifIn{0%{opacity:0;transform:translateX(-20px)}100%{opacity:1;transform:translateX(0)}}
+@keyframes splashLogo{0%{opacity:0;transform:scale(.8)}100%{opacity:1;transform:scale(1)}}
+@keyframes strkPulse{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,.4)}50%{box-shadow:0 0 0 8px rgba(245,158,11,0)}}
+
+.slide{position:absolute;inset:0}
+.slide.exit{animation:swipeUp .42s cubic-bezier(.4,0,.2,1) forwards}
+.slide.enter{animation:swipeIn .42s cubic-bezier(.4,0,.2,1) forwards}
+.fat-el{position:fixed;pointer-events:none;z-index:9999;font-weight:800;font-size:17px;animation:fatigue 1.1s cubic-bezier(.2,.8,.4,1) forwards;text-shadow:0 2px 10px rgba(0,0,0,.9)}
+.rring{position:absolute;inset:0;border-radius:50%;animation:ripple .6s ease forwards;pointer-events:none}
+
+/* SHARED BOTTOM BAR */
+.bbar{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);width:300px;height:68px;background:rgba(255,255,255,.08);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.1);border-radius:40px;display:flex;align-items:center;justify-content:space-around;padding:0 16px;z-index:10}
+.bico{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;transition:all .15s;background:transparent;border:none}
+.bico:active{background:rgba(255,255,255,.1);transform:scale(.92)}
+.bico.on svg{stroke:#fff;opacity:1}
+.bico svg{stroke:rgba(255,255,255,.65);transition:stroke .2s}
+.bico.on::after{content:'';position:absolute;bottom:-5px;width:4px;height:4px;border-radius:50%;background:#7c3aed}
+.fab{width:56px;height:56px;background:rgba(255,255,255,.9);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,.2);transition:all .15s}
+.fab:active{transform:scale(.9);background:rgba(255,255,255,.7)}
+.notif-dot{position:absolute;top:6px;right:6px;width:7px;height:7px;background:#e74c3c;border-radius:50%;border:1.5px solid #050505}
+
+/* EMOTION BUTTONS */
+.emo-btn{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;border:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.5);transition:all .2s}
+.emo-btn:active{transform:scale(.88);background:rgba(0,0,0,.65)}
+.emo-btn.fired{filter:brightness(1.3)}
+.emo-btn.pp{animation:pp .32s ease}
+
+/* TOGGLE */
+.tog{width:44px;height:24px;border-radius:12px;background:#2a2a2a;position:relative;cursor:pointer;transition:background .3s;flex-shrink:0}
+.tog.on{background:#7c3aed}
+.tog-t{width:18px;height:18px;border-radius:50%;background:#fff;position:absolute;top:3px;left:3px;transition:transform .3s;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.tog.on .tog-t{transform:translateX(20px)}
+
+/* BTN */
+.btn-primary{background:#fff;color:#000;border:none;border-radius:28px;padding:14px 0;font-size:15px;font-weight:600;cursor:pointer;width:100%;letter-spacing:.02em;transition:transform .15s}
+.btn-primary:active{transform:scale(.97)}
+.btn-ghost{background:transparent;color:#fff;border:1px solid #2a2a2a;border-radius:28px;padding:13px 0;font-size:14px;cursor:pointer;width:100%;transition:border-color .2s}
+.btn-ghost:active{border-color:#555}
+.btn-accent{background:#7c3aed;color:#fff;border:none;border-radius:24px;padding:8px 22px;font-size:14px;font-weight:600;cursor:pointer}
+
+/* BARS */
+.bar-t{height:4px;background:#111;border-radius:2px;overflow:hidden;flex:1}
+.bar-f{height:100%;border-radius:2px;transition:width 1s ease}
+
+/* MESSAGE BUBBLES */
+.bubble-r{background:#7c3aed;border-radius:18px 4px 18px 18px;padding:10px 14px;margin:3px 0 3px auto;max-width:75%;display:flex;align-items:center;justify-content:center;animation:msgIn .3s ease}
+.bubble-l{background:#1a1a1a;border-radius:4px 18px 18px 18px;padding:10px 14px;margin:3px auto 3px 0;max-width:75%;animation:msgIn .3s ease}
+
+/* NOTIFICATION ROW */
+.notif-row{display:flex;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid #111;cursor:pointer;animation:notifIn .3s ease}
+.notif-row:last-child{border:none}
+.notif-ava{width:38px;height:38px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+
+/* UPLOAD OVERLAY */
+.up-overlay{position:absolute;inset:0;background:rgba(3,3,12,.82);z-index:15;display:none}
+.up-overlay.show{display:block;animation:fadeIn .2s ease}
+.up-menu{position:absolute;bottom:86px;left:50%;transform:translateX(-50%);display:none;z-index:16;flex-direction:column;gap:14px;align-items:center}
+.up-menu.show{display:flex}
+.up-item{width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.14);opacity:0;transition:all .15s}
+.up-item:active{transform:scale(.88) !important}
+.up-item.show{animation:itemIn .26s cubic-bezier(.34,1.56,.64,1) forwards}
+
+/* SHEET */
+.sheet{position:absolute;bottom:76px;left:0;right:0;background:rgba(6,6,15,.94);border-top:1px solid rgba(255,255,255,.06);padding:14px 18px;display:none;z-index:10;animation:fadeUp .25s ease}
+.sheet.show{display:block}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<div class="nav">
+  <div class="ns">Onboarding</div>
+  <div class="ni" onclick="go('splash')">Splash</div>
+  <div class="ni" onclick="go('auth')">Login / Auth</div>
+  <div class="ni" onclick="go('tc')">T&C / Privacy</div>
+  <div class="ns">Main</div>
+  <div class="ni on" onclick="go('feed')">Feed</div>
+  <div class="ni" onclick="go('art')">Single Art View</div>
+  <div class="ni" onclick="go('studio')">Art Studio</div>
+  <div class="ns">Social</div>
+  <div class="ni" onclick="go('notif')">Notifications</div>
+  <div class="ni" onclick="go('messages')">Messages</div>
+  <div class="ns">Profile</div>
+  <div class="ni" onclick="go('favorites')">Favorites</div>
+  <div class="ni" onclick="go('gallery')">My Gallery</div>
+  <div class="ni" onclick="go('profile')">Profile</div>
+  <div class="ns">System</div>
+  <div class="ni" onclick="go('emap')">Emotion Map</div>
+  <div class="ni" onclick="go('mod')">Moderation</div>
+  <div class="ns">Actions</div>
+  <div class="ni" onclick="nextArt()">Swipe up ↑</div>
+  <div class="ni" onclick="prevArt()">Swipe down ↓</div>
+  <div class="ni" onclick="go('art')">Tap artwork →</div>
+  <div class="ni" onclick="toggleSheet()">Long tap ○</div>
+</div>
+
+<!-- PHONE -->
+<div class="phone" id="phone">
+
+<!-- ═══ SPLASH ═══ -->
+<div class="sc" id="s-splash" style="background:#050505;align-items:center;justify-content:center">
+  <div style="position:absolute;inset:0;background:linear-gradient(160deg,#050505,#120830,#050505);opacity:.9"></div>
+  <div style="position:relative;text-align:center;padding:0 40px;width:100%;animation:splashLogo .8s ease">
+    <div style="width:88px;height:88px;background:#111;border:1px solid #2a2a2a;border-radius:26px;margin:0 auto 24px;display:flex;align-items:center;justify-content:center">
+      <svg width="44" height="44" viewBox="0 0 44 44" fill="none">
+        <circle cx="22" cy="22" r="18" stroke="#7c3aed" stroke-width="1.5" opacity=".4"/>
+        <circle cx="22" cy="22" r="7" fill="#fff"/>
+        <circle cx="22" cy="7" r="4" fill="#7c3aed" opacity=".5"/>
+        <circle cx="37" cy="22" r="4" fill="#7c3aed" opacity=".5"/>
+        <circle cx="7" cy="22" r="4" fill="#7c3aed" opacity=".5"/>
+      </svg>
+    </div>
+    
+    
+    <button class="btn-primary" onclick="go('auth')" style="margin-bottom:14px"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#000" stroke-width="2.2"><path d="M4 10h12M11 5l5 5-5 5"/></svg></button>
+    <button class="btn-ghost" onclick="go('auth')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.5"><circle cx="10" cy="8" r="3.5"/><path d="M3 18c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg></button>
+  </div>
+</div>
+
+<!-- ═══ AUTH ═══ -->
+<div class="sc" id="s-auth" style="background:#050505;padding:0 28px">
+  <div style="color:#444;font-size:13px;cursor:pointer;padding-top:22px" onclick="go('splash')">← Back</div>
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px">
+    <div style="font-size:32px;font-weight:700;color:#fff;letter-spacing:-1.5px;margin-bottom:8px"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.5"><circle cx="10" cy="8" r="3.5"/><path d="M3 18c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg></div>
+    <div onclick="go('tc')" style="background:#111;border:1px solid #222;border-radius:16px;padding:17px 20px;display:flex;align-items:center;gap:14px;cursor:pointer">
+      <svg width="22" height="22" viewBox="0 0 18 18"><path d="M17.1 9.18c0-.63-.06-1.26-.15-1.8H9v3.42h4.54a3.87 3.87 0 01-1.68 2.54v2.1h2.72C16.06 13.95 17.1 11.76 17.1 9.18z" fill="#4285F4"/><path d="M9 17.1c2.29 0 4.2-.75 5.6-2.06l-2.72-2.1c-.76.5-1.72.81-2.88.81-2.21 0-4.09-1.5-4.75-3.51H1.44v2.16A8.1 8.1 0 009 17.1z" fill="#34A853"/><path d="M4.25 10.24A4.86 4.86 0 014 8.55c0-.59.1-1.16.25-1.69V4.7H1.44A8.1 8.1 0 000 8.55c0 1.3.32 2.53.86 3.63l2.95-2.21-.56-.23z" fill="#FBBC05"/><path d="M9 3.6c1.25 0 2.37.43 3.25 1.27l2.43-2.43C13.2 1.7 11.29.9 9 .9A8.1 8.1 0 001.44 4.7L4.39 6.9C5.06 4.89 6.94 3.6 9 3.6z" fill="#EA4335"/></svg>
+      
+    </div>
+    <div onclick="go('tc')" style="background:#111;border:1px solid #222;border-radius:16px;padding:17px 20px;display:flex;align-items:center;gap:14px;cursor:pointer">
+      <svg width="22" height="22" viewBox="0 0 20 20" fill="#fff"><path d="M15.2 10.05c-.02-2.16 1.76-3.2 1.84-3.25-1-1.46-2.56-1.66-3.12-1.68-1.33-.14-2.6.78-3.28.78-.67 0-1.72-.76-2.83-.74-1.46.02-2.8.85-3.56 2.16-1.52 2.62-.39 6.52 1.09 8.65.73 1.04 1.59 2.22 2.73 2.18 1.1-.04 1.52-.71 2.85-.71 1.33 0 1.7.71 2.86.69 1.18-.02 1.92-1.07 2.64-2.12a9.3 9.3 0 001.2-2.44c-.03-.01-2.4-.92-2.42-3.52z"/><path d="M12.96 3.44c.6-.73 1.01-1.75.9-2.77-.87.04-1.92.58-2.54 1.3-.56.64-1.04 1.67-.91 2.65.97.07 1.96-.49 2.55-1.18z"/></svg>
+      
+    </div>
+    
+  </div>
+</div>
+
+<!-- ═══ T&C ═══ -->
+<div class="sc" id="s-tc" style="background:#050505">
+  <div style="padding:22px 24px 16px;display:flex;align-items:center;gap:12px;flex-shrink:0">
+    <div onclick="go('auth')" style="width:44px;height:44px;background:rgba(0,0,0,.5);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,.12)"><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="#fff" stroke-width="2"><path d="M8 2L4.5 6.5 8 11"/></svg></div>
+    <div style="font-size:18px;font-weight:600;color:#fff">Terms & Privacy</div>
+  </div>
+  <div style="flex:1;overflow-y:auto;padding:0 24px;scrollbar-width:none">
+    <div style="margin-bottom:18px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><div style="width:32px;height:32px;background:rgba(124,58,237,.15);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#a78bfa" stroke-width="1.5"><path d="M8 2a6 6 0 100 12A6 6 0 008 2zM8 5v4M8 10v.5"/></svg></div></div>
+      
+    </div>
+    <div style="margin-bottom:18px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><div style="width:32px;height:32px;background:rgba(16,185,129,.1);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#6ee7b7" stroke-width="1.5"><path d="M2 8l4 4 8-8"/></svg></div></div>
+      
+    </div>
+    <div style="margin-bottom:18px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><div style="width:32px;height:32px;background:rgba(239,68,68,.1);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#f87171" stroke-width="1.5"><path d="M8 2l1.5 3.5L13 6l-2.5 2.5.5 3.5L8 10.5 5 12l.5-3.5L3 6l3.5-.5z"/></svg></div></div>
+      
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;background:#111;border-radius:12px;padding:13px 16px;margin-bottom:14px">
+      
+      <div class="tog on" onclick="this.classList.toggle('on')"><div class="tog-t"></div></div>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;background:#111;border-radius:12px;padding:13px 16px;margin-bottom:24px">
+      
+      <div class="tog" onclick="this.classList.toggle('on')"><div class="tog-t"></div></div>
+    </div>
+  </div>
+  <div style="padding:16px 24px 28px;flex-shrink:0">
+    <button class="btn-primary" onclick="go('feed')"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#000" stroke-width="2.5"><path d="M4 11l5 5 9-10"/></svg></button>
+  </div>
+</div>
+
+<!-- ═══ FEED ═══ -->
+<div class="sc on" id="s-feed">
+  <div id="slideWrap" style="position:absolute;inset:0;overflow:hidden">
+    <div class="slide" id="sl0" style="background:linear-gradient(160deg,#0d0020,#3b0764,#7c3aed)"><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><div style="width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)"></div><div style="position:absolute;width:90px;height:90px;border-radius:50%;background:rgba(124,58,237,.2)"></div><div style="position:absolute;width:45px;height:45px;border-radius:50%;background:rgba(167,139,250,.3)"></div></div></div>
+    <div class="slide" id="sl1" style="display:none;background:linear-gradient(135deg,#002010,#065f46,#10b981)"><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><div style="width:0;height:0;border-left:65px solid transparent;border-right:65px solid transparent;border-bottom:112px solid rgba(16,185,129,.2)"></div></div></div>
+    <div class="slide" id="sl2" style="display:none;background:linear-gradient(200deg,#200000,#7f1d1d,#ef4444)"><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><div style="width:120px;height:120px;background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.22);transform:rotate(45deg)"></div><div style="position:absolute;width:72px;height:72px;background:rgba(251,113,133,.2);border:1px solid rgba(251,113,133,.26);transform:rotate(22deg)"></div></div></div>
+    <div class="slide" id="sl3" style="display:none;background:linear-gradient(120deg,#000820,#1e3a8a,#3b82f6)"><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:130px;height:130px"><div style="background:rgba(59,130,246,.3);border-radius:5px"></div><div style="background:rgba(96,165,250,.4);border-radius:5px"></div><div style="background:rgba(59,130,246,.2);border-radius:5px"></div><div style="background:rgba(96,165,250,.2);border-radius:5px"></div><div style="background:rgba(147,197,253,.5);border-radius:5px"></div><div style="background:rgba(59,130,246,.3);border-radius:5px"></div><div style="background:rgba(59,130,246,.38);border-radius:5px"></div><div style="background:rgba(96,165,250,.2);border-radius:5px"></div><div style="background:rgba(59,130,246,.33);border-radius:5px"></div></div></div></div>
+    <div class="slide" id="sl4" style="display:none;background:linear-gradient(170deg,#201000,#92400e,#f59e0b)"><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><div style="width:120px;height:120px;border-radius:32px;background:rgba(245,158,11,.13);border:1px solid rgba(245,158,11,.2);transform:rotate(-14deg)"></div></div></div>
+  </div>
+  <div style="position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.5) 0%,transparent 22%,transparent 44%,rgba(0,0,0,.98) 100%);pointer-events:none;z-index:1"></div>
+  <div id="holdBar" style="position:absolute;bottom:76px;left:0;height:2px;background:#7c3aed;width:0;border-radius:0 1px 1px 0;z-index:3"></div>
+
+  <!-- TOP -->
+  <div style="position:absolute;top:0;left:0;right:0;padding:14px 20px 10px;display:flex;align-items:center;gap:10px;z-index:2;pointer-events:none">
+
+    <!-- XP PROGRESS — зліва -->
+    <div style="display:flex;flex-direction:column;gap:4px;flex:1">
+      <!-- level gem + xp bar -->
+      <div style="display:flex;align-items:center;gap:7px">
+        <div style="width:22px;height:22px;background:rgba(124,58,237,.25);border:1px solid rgba(124,58,237,.5);border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <svg width="9" height="9" viewBox="0 0 9 9" fill="#a78bfa"><polygon points="4.5,1 8,4.5 4.5,8 1,4.5"/></svg>
+        </div>
+        <div style="flex:1;height:4px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden">
+          <div id="xpBar" style="height:100%;background:linear-gradient(to right,#7c3aed,#a78bfa);width:40%;border-radius:2px;transition:width .6s ease"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DOTS — центр -->
+    <div style="display:flex;gap:5px;flex-shrink:0" id="feedDots"></div>
+
+    <!-- FATIGUE — справа -->
+    <div style="display:flex;flex-direction:column;gap:4px;flex:1;align-items:flex-end">
+      <div style="display:flex;align-items:center;gap:7px">
+        <div style="width:80px;height:4px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden">
+          <div id="fatigueBar" style="height:100%;background:linear-gradient(to right,#f59e0b,#fbbf24);width:75%;border-radius:2px;transition:width .8s ease"></div>
+        </div>
+        <div id="stkBtn" style="width:22px;height:22px;background:rgba(245,158,11,.2);border:1px solid rgba(245,158,11,.5);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;animation:strkPulse 3s infinite">
+          <svg width="9" height="9" viewBox="0 0 12 12" fill="#f59e0b"><path d="M6 1c0 1.8-1.8 2.2-1.8 4a1.8 1.8 0 003.6 0C7.8 3.2 6 2.8 6 1z"/></svg>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SWIPE HINT -->
+  <div id="swHint" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:2;pointer-events:none">
+    <div style="width:52px;height:52px;border-radius:50%;border:1px solid rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;animation:pls 2.5s infinite"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="1.3"><path d="M9 4v10M6 12l3 3 3-3"/></svg></div>
+  </div>
+
+  <!-- EMOTION BUTTONS right -->
+  <div style="position:absolute;right:16px;bottom:96px;display:flex;flex-direction:column;gap:10px;z-index:2" id="emoBtns"></div>
+
+  <!-- EMOTION SHEET -->
+  <div class="sheet" id="eSheet">
+    <div style="display:flex;justify-content:center;margin-bottom:12px"><div style="width:32px;height:3px;background:rgba(255,255,255,.15);border-radius:2px"></div></div>
+    <div style="display:flex;justify-content:space-around;margin-bottom:14px" id="sheetRow"></div>
+    <div id="sheetBars" style="display:flex;flex-direction:column;gap:5px"></div>
+  </div>
+
+  <!-- UPLOAD OVERLAY -->
+  <div class="up-overlay" id="upOv" onclick="closeUpload()"></div>
+  <div class="up-menu" id="upMenu">
+    <div style="display:flex;gap:14px">
+      <div class="up-item" id="ui0" onclick="closeUpload();go('studio')" style="background:rgba(124,58,237,.15);border-color:rgba(124,58,237,.4)"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#a78bfa" stroke-width="1.5"><path d="M11 15V8M8 11l3-3 3 3"/><rect x="3" y="3" width="16" height="16" rx="4" stroke-width="1" opacity=".35"/></svg></div>
+      <div class="up-item" id="ui1" onclick="closeUpload();go('studio')" style="background:rgba(16,185,129,.1);border-color:rgba(16,185,129,.3)"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#6ee7b7" stroke-width="1.5"><rect x="2" y="6" width="18" height="13" rx="3"/><circle cx="11" cy="12.5" r="3.5"/><path d="M8 6l1.5-3h3L14 6"/></svg></div>
+    </div>
+    <div style="display:flex;gap:14px">
+      <div class="up-item" id="ui2" onclick="closeUpload()" style="background:rgba(59,130,246,.1);border-color:rgba(59,130,246,.3)"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#93c5fd" stroke-width="1.5"><rect x="2" y="2" width="8" height="8" rx="2"/><rect x="12" y="2" width="8" height="8" rx="2"/><rect x="2" y="12" width="8" height="8" rx="2"/><rect x="12" y="12" width="8" height="8" rx="2"/></svg></div>
+      <div class="up-item" id="ui3" onclick="closeUpload()" style="background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.3)"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#fbbf24" stroke-width="1.5"><path d="M9 13l-2.5 2.5a4 4 0 005.66 0l3.5-3.5a4 4 0 00-5.66-5.66L8.5 8"/><path d="M13 9l2.5-2.5a4 4 0 010 5.66l-3.5 3.5"/></svg></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM BAR -->
+  <div class="bbar">
+    <div class="bico on"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><path d="M2 10L10 3l8 7v7h-5.5v-5H7.5v5H2z"/></svg></div>
+    <div class="bico" onclick="go('favorites')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><path d="M10 17l-7.5-7A4.5 4.5 0 0110 4a4.5 4.5 0 017.5 6l-7.5 7z"/></svg></div>
+    <div class="fab" onclick="toggleUpload()"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" id="fabIco"><path d="M10 4v12M4 10h12" stroke="#000" stroke-width="2.5"/></svg></div>
+    <div class="bico" style="position:relative" onclick="go('notif')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><path d="M10 2a6 6 0 00-6 6v3l-1.5 2h15L16 11V8a6 6 0 00-6-6z"/><path d="M8 16a2 2 0 004 0"/></svg><div class="notif-dot"></div></div>
+    <div class="bico" onclick="go('profile')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><circle cx="10" cy="7.5" r="3.5"/><path d="M3 18c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg></div>
+  </div>
+</div>
+
+<!-- ═══ SINGLE ART VIEW ═══ -->
+<div class="sc" id="s-art">
+  <div style="position:absolute;inset:0;overflow:hidden" id="artViewBg"></div>
+  <div style="position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.6) 0%,transparent 30%,transparent 50%,rgba(0,0,0,.96) 100%);pointer-events:none;z-index:1"></div>
+
+  <!-- back -->
+  <div style="position:absolute;top:16px;left:16px;z-index:2">
+    <div onclick="go('feed')" style="width:36px;height:36px;background:rgba(0,0,0,.5);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="2"><path d="M9 2L5 7l4 5"/></svg></div>
+  </div>
+
+  <!-- bottom detail -->
+  <div style="position:absolute;bottom:0;left:0;right:0;z-index:2;padding:0 20px 90px">
+    <!-- author row -->
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+      <div style="width:38px;height:38px;border-radius:50%;flex-shrink:0;overflow:hidden;border:1.5px solid rgba(255,255,255,.2)" id="artAuthorAva"><div style="width:100%;height:100%;background:linear-gradient(135deg,#4c1d95,#7c3aed)"></div></div>
+      <div style="flex:1">
+        <div style="height:1.5px;background:rgba(255,255,255,.08);border-radius:1px;overflow:hidden"><div style="height:100%;width:70%;background:#7c3aed"></div></div>
+      </div>
+      <div style="background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.2);border-radius:20px;padding:6px 16px;font-size:12px;color:#fff;cursor:pointer"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="5" cy="4" r="2.5"/><path d="M1 11c0-2.5 1.8-4.5 4-4.5M10 7v5M7.5 9.5h5"/></svg></div>
+    </div>
+
+    <!-- emotion reactions -->
+    <div style="display:flex;gap:10px;justify-content:center;margin-bottom:12px" id="artEmoRow"></div>
+
+    <!-- emotion map mini -->
+    <div style="display:flex;gap:6px;align-items:center;justify-content:center;cursor:pointer" onclick="go('emap')">
+      <div style="display:flex;gap:3px" id="artCountryDots"></div>
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="1.2"><circle cx="7" cy="7" r="5.5"/><path d="M1.5 7h11M7 1.5a7.5 7.5 0 010 11M7 1.5a7.5 7.5 0 000 11" opacity=".6"/></svg>
+    </div>
+  </div>
+
+  <!-- BOTTOM BAR -->
+  <div class="bbar">
+    <div class="bico" onclick="go('feed')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><path d="M2 10L10 3l8 7v7h-5.5v-5H7.5v5H2z"/></svg></div>
+    <div class="bico" onclick="go('favorites')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><path d="M10 17l-7.5-7A4.5 4.5 0 0110 4a4.5 4.5 0 017.5 6l-7.5 7z"/></svg></div>
+    <div class="fab" onclick="go('studio')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="#000" stroke-width="2.5"/></svg></div>
+    <div class="bico" onclick="go('notif')" style="position:relative"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><path d="M10 2a6 6 0 00-6 6v3l-1.5 2h15L16 11V8a6 6 0 00-6-6z"/><path d="M8 16a2 2 0 004 0"/></svg></div>
+    <div class="bico" onclick="go('profile')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><circle cx="10" cy="7.5" r="3.5"/><path d="M3 18c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg></div>
+  </div>
+</div>
+
+<!-- ═══ NOTIFICATIONS ═══ -->
+<div class="sc" id="s-notif" style="background:#050505">
+  <div style="padding:20px 20px 14px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0">
+    <div onclick="go('feed')" style="width:44px;height:44px;background:rgba(0,0,0,.5);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,.12)"><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="#fff" stroke-width="2"><path d="M8 2L4.5 6.5 8 11"/></svg></div>
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#fff" stroke-width="1.5"><path d="M9 2a6 6 0 00-6 6v3l-1.5 2h15L15 11V8a6 6 0 00-6-6z"/><path d="M7 15a2 2 0 004 0"/></svg>
+    <div style="width:34px"></div>
+  </div>
+  <div style="flex:1;overflow-y:auto;padding:0 20px;scrollbar-width:none" id="notifList"></div>
+  <div class="bbar">
+    <div class="bico" onclick="go('feed')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><path d="M2 10L10 3l8 7v7h-5.5v-5H7.5v5H2z"/></svg></div>
+    <div class="bico" onclick="go('favorites')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><path d="M10 17l-7.5-7A4.5 4.5 0 0110 4a4.5 4.5 0 017.5 6l-7.5 7z"/></svg></div>
+    <div class="fab" onclick="go('studio')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="#000" stroke-width="2.5"/></svg></div>
+    <div class="bico on" style="position:relative"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><path d="M10 2a6 6 0 00-6 6v3l-1.5 2h15L16 11V8a6 6 0 00-6-6z"/><path d="M8 16a2 2 0 004 0"/></svg></div>
+    <div class="bico" onclick="go('profile')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><circle cx="10" cy="7.5" r="3.5"/><path d="M3 18c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg></div>
+  </div>
+</div>
+
+<!-- ═══ MESSAGES ═══ -->
+<div class="sc" id="s-messages" style="background:#050505">
+  <div style="padding:20px 20px 14px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0">
+    <div onclick="go('feed')" style="width:44px;height:44px;background:rgba(0,0,0,.5);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,.12)"><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="#fff" stroke-width="2"><path d="M8 2L4.5 6.5 8 11"/></svg></div>
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#fff" stroke-width="1.5"><path d="M2 2h14v11H2z" rx="2"/><path d="M6 15l2-2 2 2"/></svg>
+    <div style="width:34px"></div>
+  </div>
+  <!-- conversation list -->
+  <div style="flex:1;overflow-y:auto;padding:0 20px;scrollbar-width:none" id="msgList"></div>
+  <div class="bbar">
+    <div class="bico" onclick="go('feed')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><path d="M2 10L10 3l8 7v7h-5.5v-5H7.5v5H2z"/></svg></div>
+    <div class="bico" onclick="go('favorites')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><path d="M10 17l-7.5-7A4.5 4.5 0 0110 4a4.5 4.5 0 017.5 6l-7.5 7z"/></svg></div>
+    <div class="fab" onclick="go('studio')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="#000" stroke-width="2.5"/></svg></div>
+    <div class="bico" onclick="go('notif')" style="position:relative"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><path d="M10 2a6 6 0 00-6 6v3l-1.5 2h15L16 11V8a6 6 0 00-6-6z"/><path d="M8 16a2 2 0 004 0"/></svg><div class="notif-dot"></div></div>
+    <div class="bico on" onclick="go('profile')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><circle cx="10" cy="7.5" r="3.5"/><path d="M3 18c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg></div>
+  </div>
+</div>
+
+<!-- ═══ FAVORITES ═══ -->
+<div class="sc" id="s-favorites" style="background:#050505">
+  <div style="padding:20px 20px 12px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0">
+    <div onclick="go('feed')" style="width:44px;height:44px;background:rgba(0,0,0,.5);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,.12)"><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="#fff" stroke-width="2"><path d="M8 2L4.5 6.5 8 11"/></svg></div>
+    <div style="display:flex;background:#111;border-radius:20px;padding:3px;gap:2px">
+      <div id="favTab" onclick="switchFavTab('fav')" style="padding:6px 14px;border-radius:17px;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="#000" stroke-width="1.5"><path d="M6.5 11l-5-5A3 3 0 016.5 2 3 3 0 0111.5 6l-5 5z"/></svg></div>
+      <div id="galTab" onclick="switchFavTab('gal')" style="padding:6px 14px;border-radius:17px;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1.5"><rect x="1.5" y="1.5" width="4" height="4" rx="1"/><rect x="7.5" y="1.5" width="4" height="4" rx="1"/><rect x="1.5" y="7.5" width="4" height="4" rx="1"/><rect x="7.5" y="7.5" width="4" height="4" rx="1"/></svg></div>
+    </div>
+    <div style="width:34px"></div>
+  </div>
+  <div style="flex:1;overflow-y:auto;padding:6px 12px;scrollbar-width:none" id="favGrid"></div>
+  <div class="bbar">
+    <div class="bico" onclick="go('feed')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><path d="M2 10L10 3l8 7v7h-5.5v-5H7.5v5H2z"/></svg></div>
+    <div class="bico on"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><path d="M10 17l-7.5-7A4.5 4.5 0 0110 4a4.5 4.5 0 017.5 6l-7.5 7z"/></svg></div>
+    <div class="fab" onclick="go('studio')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="#000" stroke-width="2.5"/></svg></div>
+    <div class="bico" onclick="go('notif')" style="position:relative"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><path d="M10 2a6 6 0 00-6 6v3l-1.5 2h15L16 11V8a6 6 0 00-6-6z"/><path d="M8 16a2 2 0 004 0"/></svg></div>
+    <div class="bico" onclick="go('profile')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><circle cx="10" cy="7.5" r="3.5"/><path d="M3 18c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg></div>
+  </div>
+</div>
+
+<!-- ═══ MY GALLERY ═══ -->
+<div class="sc" id="s-gallery" style="background:#050505">
+  <div style="padding:20px 20px 12px;display:flex;align-items:center;gap:12px;flex-shrink:0">
+    <div onclick="go('profile')" style="width:44px;height:44px;background:rgba(0,0,0,.5);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,.12)"><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="#fff" stroke-width="2"><path d="M8 2L4.5 6.5 8 11"/></svg></div>
+    <div style="flex:1"></div>
+    <div onclick="go('studio')" style="width:34px;height:34px;background:#7c3aed;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="2"><path d="M7 2v10M2 7h10"/></svg></div>
+  </div>
+  <div style="flex:1;overflow-y:auto;padding:4px 12px;scrollbar-width:none" id="myGalleryGrid"></div>
+  <div class="bbar">
+    <div class="bico" onclick="go('feed')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><path d="M2 10L10 3l8 7v7h-5.5v-5H7.5v5H2z"/></svg></div>
+    <div class="bico"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><path d="M10 17l-7.5-7A4.5 4.5 0 0110 4a4.5 4.5 0 017.5 6l-7.5 7z"/></svg></div>
+    <div class="fab" onclick="go('studio')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="#000" stroke-width="2.5"/></svg></div>
+    <div class="bico" onclick="go('notif')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><path d="M10 2a6 6 0 00-6 6v3l-1.5 2h15L16 11V8a6 6 0 00-6-6z"/><path d="M8 16a2 2 0 004 0"/></svg></div>
+    <div class="bico on" onclick="go('profile')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><circle cx="10" cy="7.5" r="3.5"/><path d="M3 18c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg></div>
+  </div>
+</div>
+
+<!-- ═══ ART STUDIO ═══ -->
+<div class="sc" id="s-studio" style="background:#060606">
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:18px 20px;flex-shrink:0">
+    <div onclick="go('feed')" style="width:36px;height:36px;background:#111;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid #222"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="2"><path d="M9 2L5 7l4 5"/></svg></div>
+    <button class="btn-accent" onclick="go('mod')"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.2"><path d="M3 8l4 4 6-7"/></svg></button>
+  </div>
+  <div style="margin:0 14px;border-radius:20px;overflow:hidden;height:260px;position:relative;flex-shrink:0">
+    <div id="cvBg" style="width:100%;height:100%;transition:background .5s"></div>
+    <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><div id="cvShape" style="width:80px;height:80px;border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.2);transition:all .4s"></div></div>
+  </div>
+  <div style="flex:1;overflow-y:auto;padding:14px 18px;scrollbar-width:none;display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div id="hPrev" style="width:22px;height:22px;border-radius:50%;flex-shrink:0;border:2px solid rgba(255,255,255,.15);transition:background .3s"></div>
+      <input type="range" id="hSl" min="0" max="360" value="270" step="1" style="flex:1;height:6px;border-radius:3px;outline:none;cursor:pointer;-webkit-appearance:none;background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)">
+    </div>
+    <div style="display:flex;gap:8px">
+      <div id="sp0" onclick="setShp(0)" style="flex:1;height:44px;background:#7c3aed;border-radius:10px;border:2px solid #7c3aed;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s"><svg width="14" height="14" fill="rgba(255,255,255,.9)" viewBox="0 0 14 14"><circle cx="7" cy="7" r="6"/></svg></div>
+      <div id="sp1" onclick="setShp(1)" style="flex:1;height:44px;background:#111;border-radius:10px;border:2px solid #222;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s"><svg width="14" height="14" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1.5" viewBox="0 0 14 14"><rect x="2" y="2" width="10" height="10" rx="2"/></svg></div>
+      <div id="sp2" onclick="setShp(2)" style="flex:1;height:44px;background:#111;border-radius:10px;border:2px solid #222;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s"><svg width="14" height="14" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1.5" viewBox="0 0 14 14"><polygon points="7,2 13,12 1,12"/></svg></div>
+      <div id="sp3" onclick="setShp(3)" style="flex:1;height:44px;background:#111;border-radius:10px;border:2px solid #222;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s"><svg width="14" height="14" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1.5" viewBox="0 0 14 14"><polygon points="7,1 8.5,5 13,5.3 9.8,8.2 10.8,12.5 7,10.2 3.2,12.5 4.2,8.2 1,5.3 5.5,5"/></svg></div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <div onclick="" style="flex:1;height:38px;background:#111;border-radius:9px;border:1px solid #222;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="14" height="14" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1.4" viewBox="0 0 14 14"><rect x="1.5" y="1.5" width="11" height="11" rx="2"/><path d="M1.5 5.5h11"/></svg></div>
+      <div onclick="" style="flex:1;height:38px;background:#111;border-radius:9px;border:1px solid #222;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="14" height="14" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1.4" viewBox="0 0 14 14"><path d="M4 2l-3 2.5L4 7M10 2l3 2.5L10 7"/><path d="M1 4.5h12"/></svg></div>
+      <div onclick="" style="flex:1;height:38px;background:#111;border-radius:9px;border:1px solid #222;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="14" height="14" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1.4" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.5"/><circle cx="7" cy="7" r="3"/></svg></div>
+      <div onclick="" style="flex:1;height:38px;background:#111;border-radius:9px;border:1px solid #222;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="14" height="14" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1.4" viewBox="0 0 14 14"><path d="M1 7s2-4 6-4 6 4 6 4-2 4-6 4-6-4-6-4z"/><circle cx="7" cy="7" r="2"/></svg></div>
+    </div>
+    <div style="background:#111;border-radius:11px;padding:12px 15px;display:flex;align-items:center;justify-content:space-between">
+      <div style="display:flex;align-items:center;gap:8px"><svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="#444" stroke-width="1.3"><circle cx="7.5" cy="7.5" r="6"/><path d="M7.5 4v4l2.5 2"/></svg><div style="width:36px;height:3px;background:#1e1e1e;border-radius:2px;overflow:hidden"><div style="width:0%;height:100%;background:#7c3aed;border-radius:2px;transition:width .4s" id="offBar"></div></div></div>
+      <div class="tog" id="offTog" onclick="toggleOffline()"><div class="tog-t"></div></div>
+    </div>
+  </div>
+  <div class="bbar">
+    <div class="bico" onclick="go('feed')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><path d="M2 10L10 3l8 7v7h-5.5v-5H7.5v5H2z"/></svg></div>
+    <div class="bico" onclick="go('favorites')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><path d="M10 17l-7.5-7A4.5 4.5 0 0110 4a4.5 4.5 0 017.5 6l-7.5 7z"/></svg></div>
+    <div class="fab" style="background:#7c3aed"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="#fff" stroke-width="2.5"/></svg></div>
+    <div class="bico" onclick="go('notif')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><path d="M10 2a6 6 0 00-6 6v3l-1.5 2h15L16 11V8a6 6 0 00-6-6z"/><path d="M8 16a2 2 0 004 0"/></svg></div>
+    <div class="bico on"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><circle cx="10" cy="7.5" r="3.5"/><path d="M3 18c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg></div>
+  </div>
+</div>
+
+<!-- ═══ PROFILE ═══ -->
+<div class="sc" id="s-profile" style="background:#060606">
+  <div style="height:200px;position:relative;flex-shrink:0">
+    <div style="position:absolute;inset:0;background:linear-gradient(135deg,#0d0020,#4c1d95)"></div>
+    <div style="position:absolute;inset:0;background:linear-gradient(to bottom,transparent 40%,#060606 100%)"></div>
+    <div style="position:absolute;bottom:14px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:8px">
+      <div style="position:relative;width:68px;height:68px">
+        <svg style="position:absolute;inset:0" width="68" height="68" viewBox="0 0 68 68"><circle cx="34" cy="34" r="30" fill="none" stroke="#2a2a2a" stroke-width="3"/><circle cx="34" cy="34" r="30" fill="none" stroke="#7c3aed" stroke-width="3" stroke-dasharray="188" stroke-dashoffset="47" stroke-linecap="round" transform="rotate(-90 34 34)"/></svg>
+        <div style="position:absolute;inset:6px;border-radius:50%;background:linear-gradient(135deg,#4c1d95,#7c3aed);display:flex;align-items:center;justify-content:center"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><circle cx="13" cy="10" r="5" fill="#e9d5ff"/><path d="M4 24c0-5 4-9 9-9s9 4 9 9" fill="#e9d5ff"/></svg></div>
+        <div style="position:absolute;bottom:-3px;right:-3px;width:20px;height:20px;background:#7c3aed;border-radius:6px;display:flex;align-items:center;justify-content:center;border:2px solid #060606"><svg width="8" height="8" viewBox="0 0 8 8" fill="#e9d5ff"><polygon points="4,1 7,4 4,7 1,4"/></svg></div>
+      </div>
+      <div style="display:flex;gap:18px;align-items:center">
+        <div style="display:flex;gap:2px" id="profArtDots"></div>
+        <div style="width:1px;height:16px;background:rgba(255,255,255,.1)"></div>
+        <div style="display:flex;gap:2px" id="profFolDots"></div>
+        <div style="width:1px;height:16px;background:rgba(255,255,255,.1)"></div>
+        <div style="width:30px;height:3px;background:#2a2a2a;border-radius:2px;overflow:hidden"><div style="width:75%;height:100%;background:#f59e0b;border-radius:2px"></div></div>
+      </div>
+    </div>
+  </div>
+  <div style="flex:1;overflow-y:auto;padding:0 16px;scrollbar-width:none">
+    <div style="display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding:6px 0 14px" id="achRow"></div>
+    <div onclick="go('gallery')" style="background:#111;border-radius:12px;padding:13px 16px;display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;cursor:pointer"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#555" stroke-width="1.4"><path d="M3 12l2.5-6 3 3.5 2.5-3 3.5 5H3z"/><circle cx="12" cy="4" r="2"/></svg><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="#333" stroke-width="1.5"><path d="M4 2.5l4 3-4 3"/></svg></div>
+    <div onclick="go('messages')" style="background:#111;border-radius:12px;padding:13px 16px;display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;cursor:pointer"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#555" stroke-width="1.4"><rect x="1" y="2" width="14" height="10" rx="2"/><path d="M5 14l2.5-2.5 2.5 2.5"/></svg><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="#333" stroke-width="1.5"><path d="M4 2.5l4 3-4 3"/></svg></div>
+    <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px">
+      <div style="background:#111;border-radius:12px;padding:12px 15px;display:flex;justify-content:space-between;align-items:center"><svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="#444" stroke-width="1.3"><circle cx="7.5" cy="7.5" r="2.5"/><path d="M7.5 1v1.5M7.5 12V13.5M1 7.5h1.5M12 7.5h1.5M2.9 2.9l1.1 1.1M10.9 10.9l1.1 1.1M10.9 2.9l-1.1 1.1M4.1 10.9l-1.1 1.1"/></svg><div class="tog on" onclick="this.classList.toggle('on')"><div class="tog-t"></div></div></div>
+      <div style="background:#111;border-radius:12px;padding:12px 15px;display:flex;justify-content:space-between;align-items:center"><svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="#444" stroke-width="1.3"><path d="M7.5 2a5 5 0 00-5 5v2l-.8 1h11.6L12 9V7a5 5 0 00-5-5z"/><path d="M6 12a1.5 1.5 0 003 0"/></svg><div class="tog" onclick="this.classList.toggle('on')"><div class="tog-t"></div></div></div>
+      <div style="background:#111;border-radius:12px;padding:12px 15px;display:flex;justify-content:space-between;align-items:center;cursor:pointer" onclick="go('splash')"><svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="#ef4444" stroke-width="1.3"><path d="M5.5 2.5H3a1 1 0 00-1 1v7a1 1 0 001 1h2.5M9 10l3.5-3.5L9 3M12.5 6.5H5.5"/></svg><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#2a2a2a" stroke-width="1.5"><path d="M4 2.5l4 3-4 3"/></svg></div>
+    </div>
+  </div>
+  <div class="bbar">
+    <div class="bico" onclick="go('feed')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><path d="M2 10L10 3l8 7v7h-5.5v-5H7.5v5H2z"/></svg></div>
+    <div class="bico" onclick="go('favorites')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><path d="M10 17l-7.5-7A4.5 4.5 0 0110 4a4.5 4.5 0 017.5 6l-7.5 7z"/></svg></div>
+    <div class="fab" onclick="go('studio')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="#000" stroke-width="2.5"/></svg></div>
+    <div class="bico" onclick="go('notif')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><path d="M10 2a6 6 0 00-6 6v3l-1.5 2h15L16 11V8a6 6 0 00-6-6z"/><path d="M8 16a2 2 0 004 0"/></svg></div>
+    <div class="bico on"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><circle cx="10" cy="7.5" r="3.5"/><path d="M3 18c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg></div>
+  </div>
+</div>
+
+<!-- ═══ EMOTION MAP ═══ -->
+<div class="sc" id="s-emap" style="background:#060606">
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 18px;flex-shrink:0">
+    <div onclick="go('feed')" style="width:44px;height:44px;background:rgba(0,0,0,.5);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,.12)"><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="#fff" stroke-width="2"><path d="M8 2L4.5 6.5 8 11"/></svg></div>
+    <div id="mThumb" style="width:36px;height:36px;border-radius:10px;flex-shrink:0"></div>
+    <div style="width:34px"></div>
+  </div>
+  <div style="padding:0 16px;display:flex;gap:14px;align-items:center;margin-bottom:14px;flex-shrink:0">
+    <div style="position:relative;width:120px;height:120px;flex-shrink:0">
+      <svg width="120" height="120" viewBox="0 0 120 120" style="transform:rotate(-90deg)">
+        <circle cx="60" cy="60" r="48" fill="none" stroke="#0f0f0f" stroke-width="13"/>
+        <circle id="rc0" cx="60" cy="60" r="48" fill="none" stroke-width="13" stroke-linecap="round" stroke-dasharray="301" stroke-dashoffset="301" style="transition:all 1.2s ease"/>
+        <circle id="rc1" cx="60" cy="60" r="48" fill="none" stroke-width="13" stroke-linecap="round" stroke-dasharray="301" stroke-dashoffset="301" style="transition:all 1.2s ease"/>
+        <circle id="rc2" cx="60" cy="60" r="48" fill="none" stroke-width="13" stroke-linecap="round" stroke-dasharray="301" stroke-dashoffset="301" style="transition:all 1.2s ease"/>
+        <circle id="rc3" cx="60" cy="60" r="48" fill="none" stroke-width="13" stroke-linecap="round" stroke-dasharray="301" stroke-dashoffset="301" style="transition:all 1.2s ease"/>
+        <circle id="rc4" cx="60" cy="60" r="48" fill="none" stroke-width="13" stroke-linecap="round" stroke-dasharray="301" stroke-dashoffset="301" style="transition:all 1.2s ease"/>
+      </svg>
+      <div style="position:absolute;inset:13px;border-radius:50%;background:#060606;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px">
+        <div style="font-size:24px" id="domE">✦</div>
+        <div style="display:flex;gap:2px" id="domD"></div>
+      </div>
+    </div>
+    <div style="flex:1" id="mBars"></div>
+  </div>
+  <div style="padding:0 16px;margin-bottom:12px;flex-shrink:0">
+    <div style="background:#0a0a0a;border-radius:12px;padding:10px;position:relative;overflow:hidden;border:1px solid #111">
+      <svg width="100%" height="100" viewBox="0 0 280 100" fill="none" opacity=".2"><path d="M32 20Q38 14 42 23L44 36Q46 47 42 57L38 66Q32 70 30 58L27 43Q24 29 32 20z" stroke="#666" stroke-width=".9"/><path d="M46 47Q52 41 57 51L59 65Q57 77 51 81L45 74Q43 64 45 53z" stroke="#666" stroke-width=".9"/><path d="M120 14Q130 10 136 18L138 30Q136 39 130 42L122 39Q116 31 120 14z" stroke="#666" stroke-width=".9"/><path d="M122 47Q132 41 140 49L142 66Q140 82 132 87L124 82Q118 72 118 57L120 47z" stroke="#666" stroke-width=".9"/><path d="M148 11Q168 7 185 16L192 29Q195 41 189 49L175 54L152 50L141 40Q139 26 148 11z" stroke="#666" stroke-width=".9"/><path d="M204 63Q215 57 222 65L224 78Q220 88 210 90L200 84Q196 75 204 63z" stroke="#666" stroke-width=".9"/></svg>
+      <div id="mDots" style="position:absolute;inset:0;pointer-events:none"></div>
+    </div>
+  </div>
+  <div style="flex:1;overflow-y:auto;padding:0 16px 12px;scrollbar-width:none" id="cList"></div>
+  <div class="bbar">
+    <div class="bico" onclick="go('feed')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><path d="M2 10L10 3l8 7v7h-5.5v-5H7.5v5H2z"/></svg></div>
+    <div class="bico" onclick="go('favorites')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><path d="M10 17l-7.5-7A4.5 4.5 0 0110 4a4.5 4.5 0 017.5 6l-7.5 7z"/></svg></div>
+    <div class="fab" onclick="go('studio')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="#000" stroke-width="2.5"/></svg></div>
+    <div class="bico on"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><circle cx="10" cy="10" r="8"/><path d="M2 10h16M10 2a13 13 0 010 16M10 2a13 13 0 000 16" opacity=".6"/></svg></div>
+    <div class="bico" onclick="go('profile')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><circle cx="10" cy="7.5" r="3.5"/><path d="M3 18c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg></div>
+  </div>
+</div>
+
+<!-- ═══ MODERATION ═══ -->
+<div class="sc" id="s-mod" style="background:#060606">
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 18px;flex-shrink:0">
+    <div onclick="go('studio')" style="width:44px;height:44px;background:rgba(0,0,0,.5);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,.12)"><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="#fff" stroke-width="2"><path d="M8 2L4.5 6.5 8 11"/></svg></div>
+    <div style="display:flex;gap:5px"><div style="width:7px;height:7px;border-radius:50%;background:#6ee7b7"></div><div style="width:7px;height:7px;border-radius:50%;background:#fbbf24"></div><div style="width:7px;height:7px;border-radius:50%;background:#f87171"></div></div>
+    <div style="width:34px"></div>
+  </div>
+  <div style="flex:1;padding:0 14px;display:flex;flex-direction:column;gap:9px;overflow-y:auto;scrollbar-width:none">
+    <div style="background:#111;border-radius:14px;overflow:hidden"><div style="height:100px;background:linear-gradient(135deg,#0d0020,#4c1d95)"></div><div style="padding:10px 13px;display:flex;align-items:center;justify-content:space-between"><div style="display:flex;gap:4px"><div style="width:6px;height:6px;border-radius:50%;background:#6ee7b7"></div><div style="width:6px;height:6px;border-radius:50%;background:#6ee7b7"></div><div style="width:6px;height:6px;border-radius:50%;background:#6ee7b7"></div></div><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#6ee7b7" stroke-width="1.5"><path d="M2 7l3.5 4 6.5-8"/></svg></div></div>
+    <div style="background:#111;border-radius:14px;overflow:hidden"><div style="height:100px;background:linear-gradient(135deg,#064e3b,#059669)"></div><div style="padding:10px 13px;display:flex;align-items:center;justify-content:space-between"><div style="display:flex;align-items:center;gap:6px"><div style="width:6px;height:6px;border-radius:50%;background:#fbbf24;animation:pls 1.5s infinite"></div><div style="width:32px;height:3px;background:#1e1e1e;border-radius:2px;overflow:hidden"><div style="width:55%;height:100%;background:#fbbf24"></div></div></div><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#fbbf24" stroke-width="1.5"><circle cx="7" cy="7" r="6"/><path d="M7 4v4l2 2"/></svg></div></div>
+    <div style="background:#111;border-radius:14px;overflow:hidden"><div style="height:100px;background:linear-gradient(135deg,#450a0a,#7f1d1d);display:flex;align-items:center;justify-content:center"><div style="width:40px;height:40px;border-radius:50%;border:1.5px solid rgba(239,68,68,.5);display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#ef4444" stroke-width="2"><path d="M9 5v5M9 12v.5"/><circle cx="9" cy="9" r="8"/></svg></div></div><div style="padding:10px 13px;display:flex;gap:8px"><div style="flex:1;background:#1e1e1e;border:1px solid #2a2a2a;border-radius:9px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#aaa" stroke-width="1.5"><path d="M7 1a6 6 0 100 12A6 6 0 007 1zM10 7H7V4"/></svg></div><div style="flex:1;background:#1e1e1e;border:1px solid #2a2a2a;border-radius:9px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#a78bfa" stroke-width="1.5"><path d="M2 7h10M8 3l4 4-4 4"/></svg></div></div></div>
+  </div>
+  <div class="bbar">
+    <div class="bico" onclick="go('feed')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><path d="M2 10L10 3l8 7v7h-5.5v-5H7.5v5H2z"/></svg></div>
+    <div class="bico" onclick="go('favorites')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><path d="M10 17l-7.5-7A4.5 4.5 0 0110 4a4.5 4.5 0 017.5 6l-7.5 7z"/></svg></div>
+    <div class="fab" onclick="go('studio')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="#000" stroke-width="2.5"/></svg></div>
+    <div class="bico on"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><path d="M3 15l3-7 4 4.5 3-3.5 4 6H3z"/><circle cx="14" cy="6" r="2.5"/></svg></div>
+    <div class="bico" onclick="go('profile')"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5"><circle cx="10" cy="7.5" r="3.5"/><path d="M3 18c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg></div>
+  </div>
+</div>
+
+</div><!-- /phone -->
+
+<script>
+const ARTS=[
+  {bg:'linear-gradient(160deg,#0d0020,#3b0764,#7c3aed)',emo:{calm:38,power:12,wonder:30,melt:8,fire:12},countries:[{f:'🇯🇵',e:'calm',p:82},{f:'🇰🇷',e:'wonder',p:74},{f:'🇩🇪',e:'calm',p:68},{f:'🇺🇦',e:'fire',p:61},{f:'🇧🇷',e:'power',p:55}],dots:[{x:69,y:24,e:'wonder'},{x:64,y:32,e:'calm'},{x:47,y:17,e:'calm'},{x:16,y:47,e:'fire'},{x:20,y:58,e:'power'},{x:51,y:55,e:'calm'},{x:77,y:66,e:'wonder'}]},
+  {bg:'linear-gradient(135deg,#002010,#065f46,#10b981)',emo:{calm:15,power:42,wonder:18,melt:5,fire:20},countries:[{f:'🇧🇷',e:'fire',p:88},{f:'🇲🇽',e:'power',p:79},{f:'🇿🇦',e:'power',p:71},{f:'🇮🇳',e:'fire',p:65},{f:'🇦🇺',e:'calm',p:48}],dots:[{x:19,y:51,e:'fire'},{x:15,y:39,e:'power'},{x:46,y:67,e:'power'},{x:66,y:27,e:'calm'},{x:78,y:71,e:'fire'}]},
+  {bg:'linear-gradient(200deg,#200000,#7f1d1d,#ef4444)',emo:{calm:5,power:55,wonder:8,melt:22,fire:10},countries:[{f:'🇷🇺',e:'melt',p:76},{f:'🇫🇷',e:'power',p:72},{f:'🇮🇹',e:'power',p:68},{f:'🇪🇸',e:'fire',p:60},{f:'🇺🇸',e:'power',p:55}],dots:[{x:56,y:15,e:'power'},{x:46,y:21,e:'melt'},{x:50,y:29,e:'power'},{x:44,y:18,e:'melt'},{x:14,y:33,e:'power'}]},
+  {bg:'linear-gradient(120deg,#000820,#1e3a8a,#3b82f6)',emo:{calm:25,power:18,wonder:40,melt:10,fire:7},countries:[{f:'🇰🇷',e:'wonder',p:85},{f:'🇯🇵',e:'wonder',p:78},{f:'🇸🇪',e:'calm',p:65},{f:'🇨🇦',e:'calm',p:52}],dots:[{x:68,y:21,e:'wonder'},{x:72,y:29,e:'wonder'},{x:48,y:47,e:'calm'},{x:77,y:63,e:'wonder'}]},
+  {bg:'linear-gradient(170deg,#201000,#92400e,#f59e0b)',emo:{calm:10,power:25,wonder:20,melt:15,fire:30},countries:[{f:'🇪🇸',e:'fire',p:90},{f:'🇮🇹',e:'fire',p:82},{f:'🇲🇽',e:'fire',p:75},{f:'🇧🇷',e:'power',p:68}],dots:[{x:47,y:18,e:'fire'},{x:53,y:25,e:'fire'},{x:18,y:41,e:'fire'},{x:22,y:57,e:'power'}]},
+];
+const EMOS=[
+  {id:'calm', e:'🌊',c:'#6ee7b7',pts:10},
+  {id:'power',e:'⚡',c:'#f87171',pts:14},
+  {id:'wonder',e:'✦',c:'#a78bfa',pts:12},
+  {id:'melt', e:'💧',c:'#93c5fd',pts:8},
+  {id:'fire', e:'🔥',c:'#fbbf24',pts:16},
+];
+const NOTIFS=[
+  {ico:'🌊',emo:'#6ee7b7',txt:'',time:'2m',art:0},
+  {ico:'🔥',emo:'#fbbf24',txt:'',time:'',art:1},
+  {ico:'⚡',emo:'#f87171',txt:'',time:'12m',art:null},
+  {ico:'✦',emo:'#a78bfa',txt:'',time:'',art:2},
+  {ico:'💧',emo:'#93c5fd',txt:'',time:'',art:3},
+  {ico:'🌊',emo:'#6ee7b7',txt:'',time:'3h',art:4},
+];
+const MSGS=[
+  {ava:'linear-gradient(135deg,#4c1d95,#7c3aed)',dots:[1,1,1,0,0],last:'🔥',time:'',unread:2},
+  {ava:'linear-gradient(135deg,#065f46,#10b981)',dots:[1,1,0,0,0],last:'🌊',time:'',unread:0},
+  {ava:'linear-gradient(135deg,#7f1d1d,#ef4444)',dots:[1,1,1,1,0],last:'⚡',time:'',unread:1},
+  {ava:'linear-gradient(135deg,#1e3a8a,#3b82f6)',dots:[1,0,0,0,0],last:'💧',time:'',unread:0},
+  {ava:'linear-gradient(135deg,#92400e,#f59e0b)',dots:[1,1,1,1,1],last:'✦',time:'',unread:0},
+];
+const ART_GRADS=[
+  'linear-gradient(135deg,#1a0030,#7c3aed)',
+  'linear-gradient(135deg,#002010,#10b981)',
+  'linear-gradient(135deg,#1a0000,#ef4444)',
+  'linear-gradient(135deg,#000820,#3b82f6)',
+  'linear-gradient(135deg,#1a0800,#f59e0b)',
+  'linear-gradient(135deg,#1a0020,#c084fc)',
+  'linear-gradient(135deg,#001a10,#34d399)',
+  'linear-gradient(135deg,#1a0010,#f9a8d4)',
+  'linear-gradient(135deg,#1a1000,#fcd34d)',
+];
+
+let cur=0,xp=40,fatigue=75,reacted={},busy=false,sheetOpen=false,uploadOpen=false;
+let favTab='fav';
+
+// ── NAVIGATION ──
+function go(id){
+  document.querySelectorAll('.sc').forEach(s=>s.classList.remove('on'));
+  document.getElementById('s-'+id)?.classList.add('on');
+  const order=['splash','auth','tc','feed','art','studio','notif','messages','favorites','gallery','profile','emap','mod'];
+  document.querySelectorAll('.ni').forEach((n,i)=>n.classList.toggle('on',order[i]===id));
+  if(id==='emap')setTimeout(buildMap,40);
+  if(id==='notif')buildNotif();
+  if(id==='messages')buildMessages();
+  if(id==='favorites'||id==='gallery')buildFavGrid(id);
+  if(id==='profile')buildProfile();
+  if(id==='art')buildArtView();
+  closeUpload();
+}
+
+// ── FEED DOTS ──
+function updateFatigue(){
+  const fb=document.getElementById('fatigueBar');
+  if(!fb)return;
+  fb.style.width=fatigue+'%';
+  // color changes: green > yellow > orange > red
+  const col=fatigue>60?'linear-gradient(to right,#10b981,#6ee7b7)':fatigue>35?'linear-gradient(to right,#f59e0b,#fbbf24)':'linear-gradient(to right,#ef4444,#f87171)';
+  fb.style.background=col;
+}
+
+function buildFeedDots(){
+  const pd=document.getElementById('feedDots');if(!pd)return;pd.innerHTML='';
+  ARTS.forEach((_,i)=>{const d=document.createElement('div');d.style.cssText=i===cur?'width:14px;height:3px;background:#fff;border-radius:2px;transition:all .3s':'width:3px;height:3px;background:rgba(255,255,255,.18);border-radius:50%;transition:all .3s';pd.appendChild(d)});
+}
+
+// ── EMOTION BUTTONS on feed ──
+function buildEmoBtns(){
+  const w=document.getElementById('emoBtns');if(!w)return;w.innerHTML='';
+  EMOS.forEach((e,i)=>{
+    const b=document.createElement('div');b.className='emo-btn';b.id='eb'+i;
+    b.style.cssText='width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,.15);position:relative;transition:all .2s;background:'+(reacted[e.id]?'rgba(255,255,255,.15)':'rgba(255,255,255,.12)')+';';
+    b.innerHTML='<span style="font-size:19px;line-height:1">'+e.e+'</span>';
+    b.onclick=ev=>fireEmo(i,ev);w.appendChild(b);
+  });
+}
+
+function buildSheetContent(){
+  const er=document.getElementById('sheetRow');if(!er)return;er.innerHTML='';
+  const art=ARTS[cur];const total=Object.values(art.emo).reduce((a,b)=>a+b,0);
+  EMOS.forEach((e,i)=>{
+    const b=document.createElement('div');
+    b.style.cssText='width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;background:'+e.c+(reacted[e.id]?'30':'14')+';border:1.5px solid '+e.c+(reacted[e.id]?'':'44');
+    b.innerHTML='<span style="font-size:17px">'+e.e+'</span>';
+    b.onclick=ev=>fireEmo(i,ev);er.appendChild(b);
+  });
+  const sb=document.getElementById('sheetBars');sb.innerHTML='';
+  EMOS.forEach(e=>{
+    const pct=Math.round((art.emo[e.id]/total)*100);
+    const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:8px';
+    row.innerHTML='<span style="font-size:12px">'+e.e+'</span><div class="bar-t"><div class="bar-f" style="width:'+pct+'%;background:'+e.c+'"></div></div><span style="font-size:10px;color:'+e.c+';font-weight:700;min-width:24px;text-align:right">'+pct+'%</span>';
+    sb.appendChild(row);
+  });
+}
+
+function fireEmo(idx,ev){
+  const e=EMOS[idx];if(reacted[e.id])return;reacted[e.id]=true;
+  ARTS[cur].emo[e.id]+=Math.floor(Math.random()*3)+1;
+  const btn=document.getElementById('eb'+idx);
+  if(btn){btn.style.background=e.c+'30';btn.style.filter='brightness(1.3)';btn.classList.add('pp');setTimeout(()=>btn.classList.remove('pp'),340);}
+  const ring=document.createElement('div');ring.className='rring';ring.style.background=e.c+'44';if(btn)btn.appendChild(ring);setTimeout(()=>ring.remove(),600);
+  const target=btn||ev.target;const r=target.getBoundingClientRect();
+  const fat=document.createElement('div');fat.className='fat-el';fat.style.cssText='left:'+(r.left-8)+'px;top:'+(r.top-4)+'px;color:'+e.c;
+  fat.textContent='+'+e.pts+' '+e.e;document.body.appendChild(fat);setTimeout(()=>fat.remove(),1200);
+  xp=Math.min(100,xp+e.pts);document.getElementById('xpBar').style.width=xp+'%';
+  fatigue=Math.min(100,fatigue+e.pts/2);updateFatigue();
+  if(sheetOpen)buildSheetContent();
+  if(Object.keys(reacted).length>=3){
+    const sb=document.getElementById('stkBtn');
+    sb.style.boxShadow='0 0 0 8px rgba(245,158,11,.2),0 0 24px rgba(245,158,11,.35)';sb.style.borderColor='#fff';
+    const sf=document.createElement('div');sf.className='fat-el';const sr=sb.getBoundingClientRect();
+    sf.style.cssText='left:'+(sr.left-22)+'px;top:'+(sr.top-10)+'px;color:#fbbf24;font-size:16px';
+    sf.textContent='🔥 STREAK';document.body.appendChild(sf);setTimeout(()=>sf.remove(),1400);
+    setTimeout(()=>{sb.style.boxShadow='';sb.style.borderColor='#f59e0b'},1300);
+  }
+}
+
+function nextArt(){
+  if(busy)return;busy=true;closeSheet();
+  const old=document.getElementById('sl'+cur);old.classList.add('exit');
+  setTimeout(()=>{old.style.display='none';old.classList.remove('exit')},440);
+  cur=(cur+1)%ARTS.length;reacted={};
+  document.querySelectorAll('.emo-btn').forEach(b=>{b.style.background='';b.style.borderColor='';b.style.filter='';});
+  const nw=document.getElementById('sl'+cur);nw.style.display='block';nw.classList.add('enter');
+  setTimeout(()=>{nw.classList.remove('enter');busy=false},440);
+  buildFeedDots();buildEmoBtns();
+  xp=Math.min(100,xp+3);document.getElementById('xpBar').style.width=xp+'%';
+  fatigue=Math.max(5,fatigue-4);updateFatigue();
+  document.getElementById('swHint').style.opacity='0';
+}
+function prevArt(){
+  if(busy)return;busy=true;
+  const old=document.getElementById('sl'+cur);old.style.animation='swipeUp .42s cubic-bezier(.4,0,.2,1) reverse forwards';
+  setTimeout(()=>{old.style.display='none';old.style.animation=''},440);
+  cur=(cur-1+ARTS.length)%ARTS.length;reacted={};
+  document.querySelectorAll('.emo-btn').forEach(b=>{b.style.background='';b.style.borderColor='';b.style.filter='';});
+  const nw=document.getElementById('sl'+cur);nw.style.display='block';nw.style.animation='swipeUp .42s cubic-bezier(.4,0,.2,1) reverse forwards';
+  setTimeout(()=>{nw.style.animation='';busy=false},440);
+  buildFeedDots();buildEmoBtns();
+}
+
+function toggleSheet(){if(sheetOpen)closeSheet();else openSheet()}
+function openSheet(){sheetOpen=true;document.getElementById('eSheet').classList.add('show');buildSheetContent()}
+function closeSheet(){sheetOpen=false;document.getElementById('eSheet').classList.remove('show')}
+
+// ── UPLOAD ──
+function toggleUpload(){uploadOpen?closeUpload():openUpload()}
+function openUpload(){
+  uploadOpen=true;
+  document.getElementById('upOv').classList.add('show');
+  document.getElementById('upMenu').classList.add('show');
+  document.getElementById('fabIco').style.transform='rotate(45deg)';
+  [0,1,2,3].forEach(i=>{const el=document.getElementById('ui'+i);el.style.opacity='0';el.style.animation='none';setTimeout(()=>{el.style.animation='itemIn .26s cubic-bezier(.34,1.56,.64,1) '+(i*.07)+'s forwards'},10)});
+}
+function closeUpload(){
+  uploadOpen=false;
+  document.getElementById('upOv').classList.remove('show');
+  document.getElementById('upMenu').classList.remove('show');
+  const fi=document.getElementById('fabIco');if(fi)fi.style.transform='';
+}
+
+// ── ART VIEW ──
+function buildArtView(){
+  const bg=document.getElementById('artViewBg');if(bg)bg.style.background=ARTS[cur].bg;
+  const ava=document.getElementById('artAuthorAva');if(ava)ava.style.background=ARTS[cur].bg;
+  const er=document.getElementById('artEmoRow');if(er){er.innerHTML='';
+    EMOS.forEach((e,i)=>{const b=document.createElement('div');b.style.cssText='width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);font-size:18px;transition:all .2s';b.innerHTML=e.e;b.onclick=()=>{b.style.background=e.c+'25';fireEmo(i,{target:b})};er.appendChild(b)});
+  }
+  const cd=document.getElementById('artCountryDots');if(cd){cd.innerHTML='';ARTS[cur].countries.slice(0,4).forEach(c=>{const d=document.createElement('span');d.style.fontSize='16px';d.textContent=c.f;cd.appendChild(d)})}
+}
+
+// ── NOTIFICATIONS ──
+function buildNotif(){
+  const list=document.getElementById('notifList');if(!list)return;list.innerHTML='';
+  NOTIFS.forEach((n,i)=>{
+    const row=document.createElement('div');row.className='notif-row';row.style.animationDelay=(i*.06)+'s';
+    row.innerHTML='<div class="notif-ava" style="background:'+n.emo+'18;border:1px solid '+n.emo+'44;width:40px;height:40px;"><span style="font-size:17px">'+n.ico+'</span></div><div style="flex:1"><div style="font-size:13px;color:#fff;margin-bottom:2px">'+n.txt+'</div><div style="font-size:11px;color:#444">'+n.time+' ago</div></div>'+(n.art!==null?'<div style="width:34px;height:34px;border-radius:8px;flex-shrink:0;background:'+ARTS[n.art].bg+'"></div>':'');
+    if(n.art!==null)row.onclick=()=>go('art');
+    list.appendChild(row);
+  });
+}
+
+// ── MESSAGES ──
+function buildMessages(){
+  const list=document.getElementById('msgList');if(!list)return;list.innerHTML='';
+  MSGS.forEach((m,i)=>{
+    const row=document.createElement('div');
+    row.style.cssText='display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #111;cursor:pointer;animation:notifIn .3s ease;animation-delay:'+(i*.06)+'s;opacity:0;animation-fill-mode:forwards';
+    const unreadBadge=m.unread>0?'<div style="width:18px;height:18px;border-radius:50%;background:#7c3aed;display:flex;align-items:center;justify-content:center;flex-shrink:0"><div style="width:5px;height:5px;border-radius:50%;background:#fff"></div></div>':'<div style="width:18px"></div>';
+    row.innerHTML='<div style="width:44px;height:44px;border-radius:50%;flex-shrink:0;background:'+m.ava+'"></div><div style="flex:1"><div style="display:flex;gap:2px;margin-bottom:5px">'+m.dots.map(d=>'<div style="width:5px;height:5px;border-radius:50%;background:'+(d?'#7c3aed':'#1e1e1e')+'"></div>').join('')+'</div><div style="font-size:18px">'+m.last+'</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0"><div style="font-size:10px;color:#444">'+m.time+'</div>'+unreadBadge+'</div>';
+    row.onclick=()=>openConversation(m);
+    list.appendChild(row);
+  });
+}
+function openConversation(m){
+  const list=document.getElementById('msgList');if(!list)return;list.innerHTML='';
+  const backRow=document.createElement('div');backRow.style.cssText='display:flex;align-items:center;gap:10px;padding:10px 0 16px;cursor:pointer;flex-shrink:0';
+  backRow.innerHTML='<div style="width:32px;height:32px;background:#111;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid #1e1e1e"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2"><path d="M8 2L4.5 6 8 10"/></svg></div><div style="width:32px;height:32px;border-radius:50%;background:'+m.ava+'"></div><div style="display:flex;gap:2px">'+m.dots.map(d=>'<div style="width:5px;height:5px;border-radius:50%;background:'+(d?'#7c3aed':'#1e1e1e')+'"></div>').join('')+'</div>';
+  backRow.onclick=()=>buildMessages();
+  list.appendChild(backRow);
+  const bubbles=[
+    {r:false,e:'🌊'},{r:true,e:'⚡'},{r:false,e:'✦'},{r:false,e:'🔥'},{r:true,e:'💧'},{r:true,e:'✦'},
+  ];
+  bubbles.forEach((b,i)=>{
+    const wrap=document.createElement('div');wrap.style.cssText='display:flex;'+(b.r?'justify-content:flex-end':'justify-content:flex-start');
+    const bubble=document.createElement('div');
+    bubble.className=b.r?'bubble-r':'bubble-l';
+    bubble.style.animationDelay=(i*.08)+'s';
+    bubble.innerHTML='<span style="font-size:24px">'+b.e+'</span>';
+    wrap.appendChild(bubble);list.appendChild(wrap);
+  });
+}
+
+// ── FAVORITES / GALLERY ──
+function buildFavGrid(screen){
+  const gridId=screen==='favorites'?'favGrid':'myGalleryGrid';
+  const grid=document.getElementById(gridId);if(!grid)return;grid.innerHTML='';
+  const items=screen==='gallery'
+    ?[...ART_GRADS.map((bg,i)=>({bg,status:i<6?'approved':i===6?'review':'rejected'}))]
+    :[...ART_GRADS,...ART_GRADS.slice(0,3)].map(bg=>({bg}));
+  const isGrid=favTab==='gal'||screen==='gallery';
+  const wrap=document.createElement('div');
+  wrap.style.cssText=isGrid?'display:grid;grid-template-columns:repeat(3,1fr);gap:3px':'display:grid;grid-template-columns:1fr 1fr;gap:6px';
+  items.forEach((item,i)=>{
+    const card=document.createElement('div');
+    card.style.cssText=(isGrid?'aspect-ratio:1':'height:'+(100+i%3*30)+'px')+';border-radius:10px;cursor:pointer;position:relative;background:'+item.bg;
+    card.onclick=()=>go('art');
+    if(item.status&&item.status!=='approved'){
+      const dot=document.createElement('div');dot.style.cssText='position:absolute;bottom:7px;left:7px;width:8px;height:8px;border-radius:50%;background:'+(item.status==='review'?'#fbbf24':'#f87171')+';box-shadow:0 0 6px '+(item.status==='review'?'#fbbf24':'#f87171');card.appendChild(dot);
+    }
+    wrap.appendChild(card);
+  });
+  grid.appendChild(wrap);
+}
+
+function switchFavTab(t){
+  favTab=t;
+  const tf=document.getElementById('favTab');const tg=document.getElementById('galTab');
+  if(t==='fav'){tf.style.background='#fff';tf.querySelector('svg').setAttribute('stroke','#000');tg.style.background='transparent';tg.querySelector('svg').setAttribute('stroke','rgba(255,255,255,.4)');}
+  else{tg.style.background='#fff';tg.querySelector('svg').setAttribute('stroke','#000');tf.style.background='transparent';tf.querySelector('svg').setAttribute('stroke','rgba(255,255,255,.4)');}
+  buildFavGrid('favorites');
+}
+
+// ── PROFILE ──
+function buildProfile(){
+  const ad=document.getElementById('profArtDots');const fd=document.getElementById('profFolDots');
+  if(ad){ad.innerHTML='';for(let i=0;i<5;i++){const d=document.createElement('div');d.style.cssText='width:5px;height:5px;border-radius:50%;background:'+(i<3?'#a78bfa':'#1e1e1e');ad.appendChild(d)}}
+  if(fd){fd.innerHTML='';for(let i=0;i<7;i++){const d=document.createElement('div');d.style.cssText='width:5px;height:5px;border-radius:50%;background:'+(i<5?'#7c3aed':'#1e1e1e');fd.appendChild(d)}}
+  const ar=document.getElementById('achRow');if(!ar)return;ar.innerHTML='';
+  [{p:'M8 1l2 4.5L15 6l-3.5 3.5 1 4.5L8 12l-4.5 2 1-4.5L1 6l4.5-.5z',c:'#f59e0b',l:false},{p:'M8 1c0 2.5-2.5 3-2.5 5.5a2.5 2.5 0 005 0C10.5 4 8 3.5 8 1z',c:'#ef4444',l:false},{p:'M2 14l3-6.5 3.5 4 3-3.5 4 6H2zM8 2v4',c:'#7c3aed',l:false},{p:'M8 1a7 7 0 100 14A7 7 0 008 1zM8 5v4.5l3 2',c:'#10b981',l:true},{p:'M4 8l3.5 4 7-9',c:'#3b82f6',l:true}].forEach(a=>{const d=document.createElement('div');d.style.cssText='width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;background:'+(a.l?'#0d0d0d':'rgba(20,10,40,.8)')+';border:1px solid '+(a.l?'#1a1a1a':a.c+'44');d.innerHTML='<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="'+(a.l?'#222':a.c)+'" stroke-width="1.4"><path d="'+a.p+'"/></svg>';ar.appendChild(d)});
+}
+
+// ── EMOTION MAP ──
+function buildMap(){
+  const art=ARTS[cur];const total=Object.values(art.emo).reduce((a,b)=>a+b,0);
+  const th=document.getElementById('mThumb');if(th)th.style.background=art.bg;
+  const C=301;let off=0;
+  const sorted=[...EMOS].sort((a,b)=>art.emo[b.id]-art.emo[a.id]);
+  sorted.forEach((e,i)=>{const pct=art.emo[e.id]/total;const dash=pct*C;const el=document.getElementById('rc'+i);if(!el)return;el.setAttribute('stroke',e.c);el.style.transform='rotate('+(off/C*360)+'deg)';el.style.transformOrigin='60px 60px';el.style.strokeDashoffset=String(C-dash);off+=dash});
+  const dom=sorted[0];document.getElementById('domE').textContent=dom.e;
+  const dd=document.getElementById('domD');dd.innerHTML='';for(let i=0;i<5;i++){const d=document.createElement('div');d.style.cssText='width:4px;height:4px;border-radius:50%;background:'+(i<3?dom.c:'#1e1e1e');dd.appendChild(d)}
+  const mb=document.getElementById('mBars');mb.innerHTML='';
+  EMOS.forEach(e=>{const pct=Math.round((art.emo[e.id]/total)*100);const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:7px;margin-bottom:6px';row.innerHTML='<span style="font-size:14px">'+e.e+'</span><div class="bar-t"><div class="bar-f" style="width:'+pct+'%;background:'+e.c+'"></div></div><span style="font-size:11px;color:'+e.c+';font-weight:700;min-width:26px;text-align:right">'+pct+'%</span>';mb.appendChild(row)});
+  const md=document.getElementById('mDots');md.innerHTML='';
+  art.dots.forEach((d,i)=>{const emo=EMOS.find(e=>e.id===d.e)||EMOS[0];const dot=document.createElement('div');dot.style.cssText='position:absolute;left:'+d.x+'%;top:'+d.y+'%;width:8px;height:8px;border-radius:50%;background:'+emo.c+';box-shadow:0 0 7px '+emo.c+';opacity:0;animation:mapDot .5s ease '+(i*.09)+'s forwards';md.appendChild(dot)});
+  const cl=document.getElementById('cList');cl.innerHTML='';
+  art.countries.forEach(c=>{const emo=EMOS.find(e=>e.id===c.e)||EMOS[0];const row=document.createElement('div');row.style.cssText='background:#0d0d0d;border-radius:11px;padding:11px 14px;display:flex;align-items:center;gap:12px;margin-bottom:6px;border:1px solid #111';row.innerHTML='<span style="font-size:22px">'+c.f+'</span><div style="flex:1"><div style="height:3px;background:#111;border-radius:2px;overflow:hidden"><div style="width:'+c.p+'%;height:100%;background:'+emo.c+';border-radius:2px"></div></div></div><span style="font-size:20px">'+emo.e+'</span>';cl.appendChild(row)});
+}
+
+// ── STUDIO ──
+let hue=270;
+function updateCv(){const l1='hsl('+hue+',80%,8%)';const l2='hsl('+hue+',70%,22%)';const l3='hsl('+hue+',90%,45%)';const bg=document.getElementById('cvBg');if(bg)bg.style.background='linear-gradient(135deg,'+l1+','+l2+','+l3+')';const hp=document.getElementById('hPrev');if(hp)hp.style.background='hsl('+hue+',80%,50%)'}
+document.getElementById('hSl')?.addEventListener('input',function(){hue=+this.value;updateCv()});
+updateCv();
+function setShp(idx){[0,1,2,3].forEach(i=>{const el=document.getElementById('sp'+i);if(!el)return;el.style.background=i===idx?'#7c3aed':'#111';el.style.borderColor=i===idx?'#7c3aed':'#222'});const sh=document.getElementById('cvShape');if(!sh)return;const rs=['50%','12px','0','0'];sh.style.borderRadius=rs[idx];sh.style.clipPath=idx===2?'polygon(50% 8%,92% 88%,8% 88%)':idx===3?'polygon(50% 4%,62% 38%,95% 38%,70% 60%,80% 94%,50% 72%,20% 94%,30% 60%,5% 38%,38% 38%)':'';sh.style.width=sh.style.height='80px'}
+function toggleOffline(){const t=document.getElementById('offTog');t?.classList.toggle('on');const b=document.getElementById('offBar');if(b)b.style.width=t?.classList.contains('on')?'80%':'0%'}
+
+// ── GESTURES ──
+let sy=0,sx=0,mdown=false,hTimer=null;
+const ph=document.getElementById('phone');
+ph.addEventListener('mousedown',e=>{sy=e.clientY;sx=e.clientX;mdown=true;hTimer=setTimeout(toggleSheet,880)});
+window.addEventListener('mouseup',e=>{if(!mdown)return;mdown=false;clearTimeout(hTimer);const dy=sy-e.clientY,dx=e.clientX-sx;if(Math.abs(dy)>40&&Math.abs(dy)>Math.abs(dx)){dy>0?nextArt():prevArt()}else if(dx>50&&Math.abs(dx)>Math.abs(dy)){go('art')}});
+ph.addEventListener('touchstart',e=>{sy=e.touches[0].clientY;sx=e.touches[0].clientX;hTimer=setTimeout(toggleSheet,880)},{passive:true});
+ph.addEventListener('touchend',e=>{clearTimeout(hTimer);const dy=sy-e.changedTouches[0].clientY,dx=e.changedTouches[0].clientX-sx;if(Math.abs(dy)>40&&Math.abs(dy)>Math.abs(dx)){dy>0?nextArt():prevArt()}else if(dx>50&&Math.abs(dx)>Math.abs(dy)){go('art')}},{passive:true});
+
+// ── UNSPLASH ──
+const UKEY='k-AdLmGLXUlbSnRA5KVlfZJ23B9gg6PRyq3V4DVTRXA';
+let photos=[],galleryPhotos=[],notifPhotos=[];
+
+async function fetchPhotos(query,count){
+  try{
+    const r=await fetch(`https://api.unsplash.com/photos/random?count=${count}&query=${encodeURIComponent(query)}&orientation=portrait`,{headers:{'Authorization':'Client-ID '+UKEY}});
+    const d=await r.json();return Array.isArray(d)?d:[];
+  }catch{return []}
+}
+
+async function loadAllPhotos(){
+  // Feed slides — abstract/digital art
+  const feed=await fetchPhotos('abstract art digital painting colorful',8);
+  if(feed.length){
+    photos=feed;
+    const wrap=document.getElementById('slideWrap');
+    if(wrap){
+      wrap.innerHTML='';
+      feed.forEach((p,i)=>{
+        const d=document.createElement('div');
+        d.className='slide';d.id='sl'+i;d.style.display=i===0?'block':'none';
+        const img=document.createElement('img');
+        img.src=p.urls.regular+'&w=800';
+        img.style.cssText='width:100%;height:100%;object-fit:cover;display:block';
+        d.appendChild(img);wrap.appendChild(d);
+      });
+      // update ARTS colors from photo colors
+      feed.forEach((p,i)=>{if(ARTS[i]&&p.color)ARTS[i].color=p.color});
+    }
+  }
+
+  // Gallery photos
+  const gal=await fetchPhotos('digital art illustration design',12);
+  galleryPhotos=gal;
+
+  // Notif photos — use first feed photos
+  notifPhotos=feed.slice(0,6);
+
+  // Art view bg
+  buildArtView();
+
+  // Rebuild with photos
+  buildFeedDots();
+  buildEmoBtns();
+  updateGalleryWithPhotos();
+  updateNotifWithPhotos();
+}
+
+function updateGalleryWithPhotos(){
+  // Refresh if gallery is open
+  const sc=document.getElementById('s-favorites');
+  if(sc&&sc.classList.contains('on'))buildFavGrid('favorites');
+  const sc2=document.getElementById('s-gallery');
+  if(sc2&&sc2.classList.contains('on'))buildFavGrid('gallery');
+}
+
+function updateNotifWithPhotos(){
+  const sc=document.getElementById('s-notif');
+  if(sc&&sc.classList.contains('on'))buildNotif();
+}
+
+// Override buildFavGrid to use photos
+const _origBuildFavGrid=buildFavGrid;
+function buildFavGrid(screen){
+  const gridId=screen==='favorites'?'favGrid':'myGalleryGrid';
+  const grid=document.getElementById(gridId);if(!grid)return;grid.innerHTML='';
+  const srcPhotos=galleryPhotos.length?galleryPhotos:null;
+  const items=(screen==='gallery'
+    ?ART_GRADS.map((bg,i)=>({bg,status:i<6?'approved':i===6?'review':'rejected',photo:srcPhotos?srcPhotos[i%srcPhotos.length]:null}))
+    :[...ART_GRADS,...ART_GRADS.slice(0,3)].map((bg,i)=>({bg,photo:srcPhotos?srcPhotos[i%srcPhotos.length]:null})));
+  const isGrid=favTab==='gal'||screen==='gallery';
+  const wrap=document.createElement('div');
+  wrap.style.cssText=isGrid?'display:grid;grid-template-columns:repeat(3,1fr);gap:3px':'display:grid;grid-template-columns:1fr 1fr;gap:6px';
+  items.forEach((item,i)=>{
+    const card=document.createElement('div');
+    card.style.cssText=(isGrid?'aspect-ratio:1':'height:'+(100+i%3*30)+'px')+';border-radius:10px;cursor:pointer;position:relative;overflow:hidden;background:'+item.bg;
+    if(item.photo){
+      const img=document.createElement('img');
+      img.src=item.photo.urls.small;
+      img.style.cssText='width:100%;height:100%;object-fit:cover;display:block;position:absolute;inset:0';
+      card.appendChild(img);
+    }
+    card.onclick=()=>go('art');
+    if(item.status&&item.status!=='approved'){
+      const dot=document.createElement('div');dot.style.cssText='position:absolute;bottom:7px;left:7px;width:8px;height:8px;border-radius:50%;z-index:2;background:'+(item.status==='review'?'#fbbf24':'#f87171')+';box-shadow:0 0 6px '+(item.status==='review'?'#fbbf24':'#f87171');card.appendChild(dot);
+    }
+    wrap.appendChild(card);
+  });
+  grid.appendChild(wrap);
+}
+
+// Override buildNotif to use photos
+const _buildNotif=buildNotif;
+function buildNotif(){
+  const list=document.getElementById('notifList');if(!list)return;list.innerHTML='';
+  NOTIFS.forEach((n,i)=>{
+    const row=document.createElement('div');row.className='notif-row';row.style.animationDelay=(i*.06)+'s';
+    const photo=notifPhotos[i%notifPhotos.length];
+    const thumbHTML=photo
+      ?'<div style="width:38px;height:38px;border-radius:8px;flex-shrink:0;overflow:hidden"><img src="'+photo.urls.thumb+'" style="width:100%;height:100%;object-fit:cover"></div>'
+      :(n.art!==null?'<div style="width:38px;height:38px;border-radius:8px;flex-shrink:0;background:'+ARTS[n.art].bg+'"></div>':'');
+    row.innerHTML='<div class="notif-ava" style="background:'+n.emo+'18;border:1px solid '+n.emo+'44;width:40px;height:40px;flex-shrink:0;"><span style="font-size:17px">'+n.ico+'</span></div><div style="flex:1"><div style="font-size:13px;color:#fff;margin-bottom:2px">'+n.txt+'</div><div style="font-size:11px;color:#444">'+n.time+' ago</div></div>'+thumbHTML;
+    if(n.art!==null)row.onclick=()=>{cur=n.art;buildArtView();go('art')};
+    list.appendChild(row);
+  });
+}
+
+// Override buildArtView to use photos
+const _origBuildArtView=buildArtView;
+function buildArtView(){
+  const photo=photos[cur];
+  const bg=document.getElementById('artViewBg');
+  if(bg){
+    if(photo){
+      const img=bg.querySelector('img')||document.createElement('img');
+      img.src=photo.urls.regular+'&w=800';
+      img.style.cssText='width:100%;height:100%;object-fit:cover;display:block;position:absolute;inset:0';
+      bg.innerHTML='';bg.appendChild(img);
+    } else {
+      bg.style.background=ARTS[cur].bg;
+    }
+  }
+  // author avatar from photo user
+  const ava=document.getElementById('artAuthorAva');
+  if(ava){
+    if(photo?.user?.profile_image?.medium){
+      ava.innerHTML='<img src="'+photo.user.profile_image.medium+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%">';
+    } else {
+      ava.style.background=ARTS[cur].bg;
+    }
+  }
+  const er=document.getElementById('artEmoRow');if(er){er.innerHTML='';
+    EMOS.forEach((e,i)=>{const b=document.createElement('div');b.style.cssText='width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);font-size:20px;transition:all .2s;backdrop-filter:blur(8px)';b.innerHTML=e.e;b.onclick=()=>{b.style.background=e.c+'25';fireEmo(i,{target:b})};er.appendChild(b)});
+  }
+  const cd=document.getElementById('artCountryDots');if(cd){cd.innerHTML='';ARTS[cur].countries.slice(0,4).forEach(c=>{const d=document.createElement('span');d.style.cssText='font-size:16px;margin-right:2px';d.textContent=c.f;cd.appendChild(d)})}
+}
+
+// ── INIT ──
+buildFeedDots();buildEmoBtns();go('feed');
+loadAllPhotos();
+</script>
+</body>
+</html>
